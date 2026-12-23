@@ -1,0 +1,6 @@
+{
+  "en": { "item": { "potion": "Restores 50 HP.", "key": "Opens the old gate." } },
+  "de": { "item": { "potion": "Stellt 50 LP wieder her.", "key": "Öffnet das alte Tor." } },
+  "fr": { "item": { "potion": "Soigne 50 PV !", "key": "Ouvre la grille." } },
+  "ja": { "item": { "potion": "HPを50かいふくする。", "key": "ふるい「もん」\nを、あけるカギ。" } }
+}

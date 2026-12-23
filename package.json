@@ -1,0 +1,21 @@
+{
+  "name": "tofuspill",
+  "version": "0.1.0",
+  "description": "Lays out game translations with the real fonts and finds missing glyphs, text that spills out of its box and bad line breaks.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "tofuspill": "bin/tofuspill.js" },
+  "exports": "./src/index.js",
+  "files": ["bin", "src", "exporters", "action.yml"],
+  "engines": { "node": ">=22" },
+  "repository": { "type": "git", "url": "git+https://github.com/jackychenlu/tofuspill.git" },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "example": "node bin/tofuspill.js example/tofuspill.json --report example/report.html"
+  },
+  "dependencies": {
+    "bidi-js": "1.1.0",
+    "harfbuzzjs": "1.6.4",
+    "linebreak": "2.2.0"
+  }
+}

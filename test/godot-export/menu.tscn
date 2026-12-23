@@ -1,0 +1,63 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="FontFile" path="res://fonts/PixelifySans-wght.ttf" id="1"]
+[ext_resource type="FontFile" path="res://fonts/DotGothic16-Regular.ttf" id="2"]
+
+[sub_resource type="FontVariation" id="bold"]
+base_font = ExtResource("1")
+variation_opentype = { 2003265652: 700.0 }
+fallbacks = Array[Font]([ExtResource("2")])
+
+[sub_resource type="LabelSettings" id="small"]
+font = ExtResource("2")
+font_size = 12
+line_spacing = 1.0
+
+[sub_resource type="StyleBoxFlat" id="pad"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[node name="Menu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Title" type="Label" parent="."]
+offset_right = 300.0
+offset_bottom = 40.0
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 24
+text = "menu.title"
+
+[node name="Hint" type="Label" parent="."]
+offset_top = 60.0
+offset_right = 180.0
+offset_bottom = 120.0
+label_settings = SubResource("small")
+autowrap_mode = 3
+max_lines_visible = 2
+text = "menu.hint"
+
+[node name="Start" type="Button" parent="."]
+offset_top = 140.0
+offset_right = 200.0
+offset_bottom = 180.0
+theme_override_fonts/font = ExtResource("1")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("pad")
+text = "menu.start"
+
+[node name="Story" type="RichTextLabel" parent="."]
+offset_top = 200.0
+offset_right = 240.0
+offset_bottom = 300.0
+bbcode_enabled = true
+scroll_active = false
+text = "story.intro"
+
+[node name="Empty" type="Label" parent="."]
+offset_right = 40.0
+offset_bottom = 23.0

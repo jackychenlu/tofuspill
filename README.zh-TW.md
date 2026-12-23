@@ -1,0 +1,131 @@
+# tofuspill
+
+[English](README.md)
+
+用你遊戲裡真正的字型，把每一句翻譯都排一次，在玩家看到之前先找出會壞的地方。
+
+![五段文字畫在各自的文字框裡：缺字是紅色方塊，超出框的部分是紅底，錯誤的斷行旁邊有紅線](docs/report.png)
+
+- **缺字：** 字型畫不出來的字，也就是俗稱豆腐的空方塊。
+- **超出文字框：** 文字比框寬或比框高，並告訴你縮到幾號字才放得下。
+- **斷行錯誤：** 行首出現「。」、行尾留下「「」、單字被切斷，或法文的「!」自己掉到下一行。
+
+可以讀 CSV、TSV、JSON 和 PO，會產生圖片報告，有問題時讓自動建置失敗。全程離線執行。
+
+## 試試看
+
+需要 Node 22 以上。
+
+```
+git clone https://github.com/jackychenlu/tofuspill
+cd tofuspill
+npm install
+npm run example
+```
+
+範例會找到六個問題，所以結束代碼是 1。打開 `example/report.html` 就能看到。這些問題是真的：那套日文點陣字型確實沒有「你」「檔」「嗎」。
+
+用在自己的遊戲時，寫一個 `tofuspill.json`，再執行 `node path/to/tofuspill/bin/tofuspill.js tofuspill.json --report report.html`。其他選項請看 `--help`。
+
+## 設定
+
+```json
+{
+  "translations": ["text/menu.csv", "text/{lang}/*.po"],
+  "source": "en",
+  "samples": { "{count}": 125 },
+  "fonts": {
+    "pixel": { "*": ["Latin.ttf", "Japanese.ttf"], "th": "Thai.ttf" }
+  },
+  "defaults": { "font": "pixel", "size": 16 },
+  "boxes": [
+    { "match": "menu.*", "width": 160, "lines": 1, "wrap": "none" },
+    { "key": "dialog.quit", "width": 400, "height": 88, "langs": { "de": { "size": 14 } } }
+  ]
+}
+```
+
+路徑從設定檔的位置算起。字型寫成清單時就是備用順序：由第一個有這個字的字型來畫。
+
+| 文字框設定 | 意思 |
+| :-- | :-- |
+| `key`、`match` | 哪些文字放進這個框，`match` 可以用 `*` |
+| `width`、`height`、`lines` | 可用的空間，沒有限制的就不寫 |
+| `size`、`lineGap`、`lineHeight` | 字級、行與行之間多加的距離，或固定行高 |
+| `wrap` | 你的引擎怎麼斷行，見下表 |
+| `breakWords` | 引擎會切開比框還寬的單字時，設為 `true` |
+| `engine` | `"godot"` 會照 Godot 自己的習慣排 |
+| `markup` | `"html"` 或 `"bbcode"`，量之前先拿掉標籤 |
+| `langs` | 某個語言用不同的設定 |
+
+| `wrap` | 哪裡可以換行 |
+| :-- | :-- |
+| `unicode`（預設） | Unicode 規則允許的地方，泰文、寮文、高棉文和緬甸文用字典斷詞 |
+| `cjk` | 空格處，以及任何中日韓文字的前後，不管標點規則 |
+| `spaces` | 只在空格 |
+| `any` | 任何地方 |
+| `none` | 不換行 |
+
+最外層還可以寫：`samples` 用來填入變數，`allowLineStart` 列出你能接受放在行首的字，例如 `"ー"`，`ignore` 用來略過已知問題：`[{ "key": "menu.*", "lang": "fr", "check": "overflow", "why": "..." }]`。
+
+可變字型可以寫成 `{ "file": "Font.ttf", "axes": { "wght": 700 } }`，TTC 則加上 `index`。
+
+## 取得文字框大小
+
+**Godot 4（用 4.5 測過）：** 把 `exporters/godot/export_boxes.gd` 複製到專案裡，然後執行
+
+```
+godot --headless --path . -s export_boxes.gd -- boxes.json
+```
+
+它會打開你的場景，所以場景裡的程式也會執行。它會寫出每個 Label、Button 和 RichTextLabel 的大小、字型和換行方式，並把元件裡的文字當成翻譯鍵。接著設定 `"boxes": ["boxes.json"]` 就可以了。放在容器裡的元件可能會跟著文字變大，請確認匯出的大小真的是你能用的空間。
+
+**其他引擎：** 目前要自己填大小。
+
+## GitHub Action
+
+```yaml
+- uses: actions/checkout@v5
+- uses: jackychenlu/tofuspill@main
+  with:
+    config: tofuspill.json
+```
+
+它會標出有問題的那一行，在執行頁面放一張表，並把圖片報告存成附件。其他輸入有 `lang`、`fail-on`、`report`、`artifact`。它會把這個工作的 Node 設成 24 版。
+
+## 由右到左的文字和複雜文字
+
+字形由 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) 處理，很多引擎和瀏覽器也用它；混合文字的順序照 Unicode 雙向規則。所以阿拉伯文的連寫和印地文的合字，都是用連好之後的樣子來量。
+
+- **和 Godot 比對過：** 阿拉伯文、印地文、泰文。
+- **沒有和任何引擎比對：** 希伯來文、孟加拉文、坦米爾文、高棉文、緬甸文，以及其他文字。
+- **不會處理連寫的引擎：** 例如 Unity 的 TextMesh Pro 可能需要外掛才能連寫阿拉伯文。這個工具顯示的是連好的結果，不會提醒你少裝外掛。
+- **直排文字：** 不支援。
+
+## 怎麼驗證
+
+`npm test` 會拿結果和這個工具以外的來源比對。
+
+- **Godot 4.5：** 10 種語言、130 種排法，關閉字型微調。130 種的斷行位置和 Label 高度全部相同。寬度相差在一兩個像素內，因為字被換到下一行時，Godot 會保留它和前一個字的字距調整。
+- **字型檔：** 寬度、行高和缺字，都和直接從字型檔讀出的資料比對。
+- **Godot 匯出程式：** 把 `GODOT` 設成 Godot 的路徑時，會用真的 Godot 在小專案上執行。
+
+Godot 預設的字型微調會把每個字的寬度取成整數像素，130 種排法裡有 10 種因此斷在不同的位置。請多留幾個像素。
+
+還沒有驗證的：
+
+- 還沒有真人把它用在自己的遊戲上，也沒有真人在瀏覽器裡看過報告。上面的圖是用 SVG 程式把報告的輸出畫出來的。
+- Action 裡的指令執行過，但沒有在 GitHub 的機器上跑過。
+- 沒有和 Unity、Unreal、Phaser 或瀏覽器比對過。
+
+## 限制
+
+- 只支援 TTF、OTF 和 TTC，不支援 WOFF、點陣圖字型和 Unity 字型資源。
+- 外框、陰影、字距設定、模擬粗體和文字裡的圖片都不會量。
+- 豐富文字裡加粗或改變大小的部分，仍用文字框的一般字型來量。
+- 彩色表情符號會算成有這個字，但報告畫不出來。
+- 不屬於任何文字框的文字會列出數量，但不會檢查。
+
+## 授權
+
+MIT。字型有自己的授權，見 [example/fonts](example/fonts/README.md)。

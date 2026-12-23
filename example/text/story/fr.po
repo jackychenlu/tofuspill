@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "Shown when the castle first appears"
+msgid "story.castle"
+msgstr "Au nord se dresse un château que personne n'a jamais quitté."
+
+#, fuzzy
+msgid "story.unused"
+msgstr "Cette ligne est ignorée."

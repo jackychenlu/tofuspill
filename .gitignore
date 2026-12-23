@@ -1,0 +1,4 @@
+node_modules/
+.godot/
+*.uid
+/example/report.html

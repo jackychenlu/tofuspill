@@ -1,0 +1,6 @@
+keys,en,de,fr,ja,zh_TW,th,ar
+menu.start,New game,Neues Spiel,Nouvelle partie,はじめから,新遊戲,เกมใหม่,لعبة جديدة
+menu.load,Load,Laden,Charger,つづきから,讀取進度,โหลดเกม,تحميل
+menu.settings,Settings,Einstellungen,Paramètres,せってい,設定,ตั้งค่า,الإعدادات
+menu.quit,Quit,Beenden,Quitter,おわる,離開,ออกจากเกม,خروج
+dialog.quit,"Quit without saving? You will lose {count} minutes of progress!","Ohne Speichern beenden? Du verlierst {count} Minuten Fortschritt!","Quitter sans sauvegarder ? Vous perdrez {count} minutes de progression !",「{count}分」のデータがきえます。セーブしないでおわりますか？,你要不存檔就離開嗎？將會失去 {count} 分鐘的進度！,ออกโดยไม่บันทึกหรือไม่ คุณจะเสียความคืบหน้า {count} นาที,هل تريد الخروج دون حفظ؟ ستفقد {count} دقيقة من التقدم!

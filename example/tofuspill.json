@@ -1,0 +1,19 @@
+{
+  "translations": ["text/menu.csv", "text/items.json", "text/story/{lang}.po"],
+  "source": "en",
+  "samples": { "{count}": 125 },
+  "fonts": {
+    "pixel": {
+      "*": ["fonts/PressStart2P-Regular.ttf", "fonts/DotGothic16-Regular.ttf"],
+      "th": "fonts/Sarabun-Regular.ttf",
+      "ar": "fonts/Amiri-Regular.ttf"
+    }
+  },
+  "defaults": { "font": "pixel", "size": 16 },
+  "boxes": [
+    { "name": "Menu button", "match": "menu.*", "width": 160, "lines": 1, "wrap": "none", "langs": { "th": { "size": 22 }, "ar": { "size": 22 } } },
+    { "name": "Dialog", "match": "dialog.*", "width": 400, "height": 88, "wrap": "unicode" },
+    { "name": "Item card", "match": "item.*", "width": 208, "lines": 2, "wrap": "spaces" },
+    { "name": "Story box", "match": "story.*", "width": 176, "height": 144, "wrap": "cjk" }
+  ]
+}

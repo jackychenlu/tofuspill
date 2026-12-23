@@ -1,0 +1,1 @@
+These fonts are unchanged copies from [Google Fonts](https://github.com/google/fonts), under the SIL Open Font License 1.1. Each licence is in the `OFL-` file of the same name. The fonts in `test/fonts` come from the same place under the same licence.

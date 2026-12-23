@@ -1,0 +1,50 @@
+name: tofuspill
+description: Lays out game translations with the real fonts and finds missing glyphs, text that spills out of its box and bad line breaks.
+author: jackychenlu
+branding:
+  icon: type
+  color: red
+inputs:
+  config:
+    description: The settings file.
+    default: tofuspill.json
+  lang:
+    description: Check only these languages, separated by commas.
+    default: ''
+  fail-on:
+    description: Which checks fail the job (missing-glyph,overflow,bad-break), or none.
+    default: missing-glyph,overflow,bad-break
+  report:
+    description: Where to write the picture report.
+    default: tofuspill-report.html
+  artifact:
+    description: Name of the artifact that holds the report. Leave empty to skip the upload.
+    default: tofuspill-report
+outputs:
+  report:
+    description: Path of the picture report.
+    value: ${{ inputs.report }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        package-manager-cache: false
+    - name: Install tofuspill
+      shell: bash
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
+    - name: Lay out the translations
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        LANGS: ${{ inputs.lang }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        REPORT: ${{ inputs.report }}
+      run: node "$GITHUB_ACTION_PATH/bin/tofuspill.js" "$CONFIG" --report "$REPORT" --fail-on "$FAIL_ON" ${LANGS:+--lang "$LANGS"}
+    - name: Keep the report
+      if: ${{ always() && inputs.artifact != '' && hashFiles(inputs.report) != '' }}
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ inputs.report }}
