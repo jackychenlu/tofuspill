@@ -1,6 +1,6 @@
 // Reads the settings file and turns it into texts, fonts and boxes.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { SetupError } from './errors.js';
 import { langCode, readTranslations } from './read.js';
 import { WRAPS } from './rules.js';
@@ -26,8 +26,10 @@ export const glob = (pattern) => new RegExp(`^${pattern.split('*').map(escape).j
 
 /** Files matching a path in which `*` is any part of one name and `{lang}` is a language code. */
 function findFiles(root, pattern) {
-  let found = [{ path: isAbsolute(pattern) ? '/' : root }];
-  for (const part of pattern.split('/').filter(Boolean)) {
+  // On Windows an absolute path starts with a drive, such as C:\.
+  const top = isAbsolute(pattern) ? parse(pattern).root : '';
+  let found = [{ path: top || root }];
+  for (const part of pattern.slice(top.length).split(sep === '\\' ? /[\\/]/ : '/').filter(Boolean)) {
     if (!/[*]|\{lang\}/.test(part)) {
       found = found.map((item) => ({ ...item, path: join(item.path, part) }));
       continue;
@@ -68,6 +70,23 @@ function checkBox(box, where) {
   for (const [lang, more] of Object.entries(box.langs ?? {})) checkBox(more, `${where}, ${lang}`);
 }
 
+/** Settings for a check of the characters alone, made from what stands on the command line. */
+export function quickConfig({ files, fonts, atlases = [] }) {
+  if (atlases.length > fonts.length) throw new SetupError('--atlas: there are more of them than fonts');
+  const entries = files.flatMap((name) => {
+    const found = /[*]|\{lang\}/.test(name) ? findFiles(process.cwd(), name) : [{ path: resolve(name) }];
+    if (!found.length) throw new SetupError(`no translation file matches ${name}`);
+    return found.flatMap(({ path, lang }) => {
+      if (!existsSync(path)) throw new SetupError(`cannot read ${name}`);
+      return readTranslations(path, { lang }, relative(process.cwd(), path) || path);
+    });
+  });
+  if (!entries.length) throw new SetupError('there are no texts in these files');
+  const list = fonts.map((file, i) => ({ file: resolve(file), ...(atlases[i] && { atlas: resolve(atlases[i]) }) }));
+  const box = { name: 'any box', size: 16, wrap: 'none' };
+  return { entries, boxes: [{ ...box, holds: () => true, fontsFor: () => list, forLang: () => box }] };
+}
+
 export function loadConfig(file) {
   const path = resolve(file), root = dirname(path);
   const config = readJsonFile(path);
@@ -85,7 +104,7 @@ export function loadConfig(file) {
 
   const fontFile = (item, base) => {
     const { file: name, ...rest } = typeof item === 'string' ? { file: item } : item;
-    return { ...rest, file: resolve(base, name) };
+    return { ...rest, file: resolve(base, name), ...(rest.atlas && { atlas: resolve(base, rest.atlas) }) };
   };
   const fonts = {};
   for (const [name, value] of Object.entries(config.fonts ?? {})) {

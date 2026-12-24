@@ -1,6 +1,7 @@
 // Fonts: loading, fallback and shaping, all through HarfBuzz.
 import { readFileSync } from 'node:fs';
 import * as hb from 'harfbuzzjs';
+import { readAtlas } from './atlas.js';
 import { SetupError } from './errors.js';
 
 const loaded = new Map();
@@ -11,8 +12,8 @@ export function splitGraphemes(text) {
   return Array.from(graphemes.segment(text), (part) => ({ text: part.segment, start: part.index, end: part.index + part.segment.length }));
 }
 
-export function loadFont({ file, index = 0, axes = {} }) {
-  const id = JSON.stringify([file, index, axes]);
+export function loadFont({ file, index = 0, axes = {}, atlas }) {
+  const id = JSON.stringify([file, index, axes, ...(atlas ? [atlas] : [])]);
   if (loaded.has(id)) return loaded.get(id);
   let data;
   try { data = readFileSync(file); } catch { throw new SetupError(`cannot read the font ${file}`); }
@@ -26,14 +27,18 @@ export function loadFont({ file, index = 0, axes = {} }) {
   const head = face.referenceTable('head');
   const upem = (head[18] << 8) | head[19];
   const { ascender, descender } = font.hExtents();
+  const inAtlas = atlas && readAtlas(atlas);
   const paths = new Map();
   const coverage = new Map();
   const result = {
     id, file, font, upem, ascent: ascender / upem, descent: -descender / upem,
-    has(code) {
+    atlas: inAtlas && atlas,
+    /** Can the font itself draw it, whatever the atlas holds? */
+    could(code) {
       if (!coverage.has(code)) coverage.set(code, Boolean(font.glyph(code)));
       return coverage.get(code);
     },
+    has: (code) => result.could(code) && (!inAtlas || inAtlas.has(code) || /\p{Zs}/u.test(String.fromCodePoint(code))),
     path(glyph) {
       if (!paths.has(glyph)) paths.set(glyph, font.glyphToPath(glyph));
       return paths.get(glyph);
@@ -43,10 +48,11 @@ export function loadFont({ file, index = 0, axes = {} }) {
   return result;
 }
 
-function covers(font, text) {
+export function covers(font, text) {
   const all = (form) => Array.from(form).every((char) =>
     INVISIBLE.test(char) || font.has(char.codePointAt(0)) || (/\p{Zs}/u.test(char) && font.has(32)));
-  return all(text) || all(text.normalize('NFC')) || all(text.normalize('NFD'));
+  // An engine that draws from an atlas looks up each character as it is written. It does not join an accent to its letter.
+  return all(text) || (!font.atlas && (all(text.normalize('NFC')) || all(text.normalize('NFD'))));
 }
 
 /** The first font in the list that can draw the whole grapheme, else the first font. */

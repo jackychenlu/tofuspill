@@ -40,7 +40,7 @@ export function check({ entries, boxes, ignore = [], samples = {}, markup = 'non
         .map((problem) => ({ ...problem, key: entry.key, lang: entry.lang }))
         .filter((problem) => !(ignore.some((rule) => rule(problem)) && ++ignored));
       results.push({
-        ...entry, box, name: holder.name, shown: text, laid, problems,
+        ...entry, box, fonts, name: holder.name, shown: text, laid, problems,
         original: originals.get(entry.key), unfilled: text.match(PLACEHOLDER)?.[0],
       });
     }
@@ -51,8 +51,13 @@ export function check({ entries, boxes, ignore = [], samples = {}, markup = 'non
 function findProblems(laid, box, text, fonts, lang) {
   const problems = [];
   if (laid.missing.length) {
-    const codes = laid.missing.map((char) => `${/[\p{M}\p{Z}]/u.test(char) ? '' : `${char} `}U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
-    problems.push({ check: 'missing-glyph', message: `no glyph for ${codes.slice(0, 8).join(', ')}${codes.length > 8 ? ` and ${codes.length - 8} more` : ''}`, chars: laid.missing });
+    const list = (chars) => {
+      const codes = chars.map((char) => `${/[\p{M}\p{Z}]/u.test(char) ? '' : `${char} `}U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+      return `${codes.slice(0, 8).join(', ')}${codes.length > 8 ? ` and ${codes.length - 8} more` : ''}`;
+    };
+    const none = laid.missing.filter((char) => !laid.unpacked.includes(char));
+    const message = [none.length && `no glyph for ${list(none)}`, laid.unpacked.length && `not in the atlas, though the font has it: ${list(laid.unpacked)}`].filter(Boolean).join('; ');
+    problems.push({ check: 'missing-glyph', message, chars: laid.missing });
   }
   const spills = spillsOf(laid, box);
   if (spills.length) {
