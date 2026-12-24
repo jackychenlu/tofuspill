@@ -121,13 +121,13 @@ export function layout(text, fonts, box, lang) {
       }
       const shown = paragraph.slice(from, end).trimEnd();
       lines.push({ start: offset + from, end: offset + from + shown.length, text: shown, rtl: items.base % 2 === 1, width: shaped.width * size, runs: shaped.runs, ...height });
-      const out = new Set(); // where characters stand that the font has and its atlas lacks
+      const out = new Set(); // where characters stand that the atlas lacks
       for (const part of items.parts) {
         if (!part.font.atlas || part.end <= from || part.start >= end || covers(part.font, part.text)) continue;
         for (const char of part.text) {
           const code = char.codePointAt(0);
-          if (isInvisible(char) || part.font.has(code) || !part.font.could(code)) continue;
-          unpacked.add(char);
+          if (isInvisible(char) || part.font.has(code)) continue;
+          if (part.font.could(code)) unpacked.add(char);
           missing.set(char, (missing.get(char) ?? 0) + 1);
           for (let i = part.start; i < part.end; i++) out.add(i);
         }

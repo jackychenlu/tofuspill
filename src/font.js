@@ -51,7 +51,8 @@ export function loadFont({ file, index = 0, axes = {}, atlas }) {
 export function covers(font, text) {
   const all = (form) => Array.from(form).every((char) =>
     INVISIBLE.test(char) || font.has(char.codePointAt(0)) || (/\p{Zs}/u.test(char) && font.has(32)));
-  return all(text) || all(text.normalize('NFC')) || all(text.normalize('NFD'));
+  // An engine that draws from an atlas looks up each character as it is written. It does not join an accent to its letter.
+  return all(text) || (!font.atlas && (all(text.normalize('NFC')) || all(text.normalize('NFD'))));
 }
 
 /** The first font in the list that can draw the whole grapheme, else the first font. */

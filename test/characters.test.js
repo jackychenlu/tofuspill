@@ -88,9 +88,13 @@ test('the atlas can stand in the settings, and the next font in the list fills i
   assert.equal(cli([settings([{ file: japanese, atlas: 'a.txt' }, { file: japanese, atlas: 'b.txt' }])]).code, 0);
 });
 
-test('accents and Arabic letters are found in the form the atlas has', () => {
-  const base = folder({ 'fr.json': { a: 'E\u0301te\u0301' }, 'ar.json': { a: 'سلام' }, 'fr.txt': 'Été', 'ar.txt': '\uFEB3\uFEFC\uFEE1' });
+test('an accent beside its letter needs a place in the atlas, and joined Arabic counts as its letters', () => {
+  const base = folder({ 'fr.json': { a: 'Été' }, 'apart/fr.json': { a: 'E\u0301te\u0301' }, 'ar.json': { a: 'سلام' }, 'fr.txt': 'Été', 'ar.txt': '\uFEB3\uFEFC\uFEE1' });
   assert.equal(cli([...font('latin'), '--atlas', join(base, 'fr.txt'), join(base, 'fr.json')]).code, 0);
+  const apart = cli([...font('latin'), '--atlas', join(base, 'fr.txt'), join(base, 'apart/fr.json')]);
+  assert.equal(apart.code, 1);
+  assert.match(apart.out, /U\+0301/);
+  assert.equal(cli([...font('latin'), join(base, 'apart/fr.json')]).code, 0, 'the font itself joins them');
   assert.equal(cli([...font('arabic'), '--atlas', join(base, 'ar.txt'), join(base, 'ar.json')]).code, 0);
 });
 
