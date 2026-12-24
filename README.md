@@ -25,7 +25,30 @@ npm run example
 
 The example ends with exit code 1, because it finds six problems. Open `example/report.html` to see them. They are real: that Japanese pixel font has no 你, 檔 or 嗎.
 
-For your own game, write a `tofuspill.json` and run `node path/to/tofuspill/bin/tofuspill.js tofuspill.json --report report.html`. Add `--help` for the other options.
+## Missing characters, without settings
+
+Name your font and your translations, and you know which characters the font lacks:
+
+```
+$ node bin/tofuspill.js --font example/fonts/DotGothic16-Regular.ttf example/text/menu.csv --lang en,zh-TW,ja --chars chars
+
+example/text/menu.csv:6  dialog.quit  (zh-TW)
+  missing-glyph: no glyph for 你 U+4F60, 檔 U+6A94, 嗎 U+55CE
+
+15 texts checked, 1 with problems. Only missing glyphs were looked for.
+Missing in zh-TW: 你嗎檔
+Characters: chars/DotGothic16-Regular.txt (151)
+```
+
+- `--font` a second time gives the font to fall back on.
+- `--chars` writes the characters that each font has to draw, printable ASCII included. Paste the file into TextMesh Pro's Font Asset Creator, or give it to a font subsetter. It works with a settings file too.
+- `--atlas "Font SDF.asset"` checks against the characters you really packed. It reads a TextMesh Pro font asset saved as text, a BMFont `.fnt`, or a `.txt` with the characters. A dynamic atlas adds characters while the game runs, so there only the font counts.
+
+For Arabic, Hindi and other joined scripts the list has the letters, not the joined shapes that some plugins want in the atlas.
+
+## Text that does not fit
+
+This needs to know your boxes. Write a `tofuspill.json` and run `node path/to/tofuspill/bin/tofuspill.js tofuspill.json --report report.html`. Add `--help` for the other options.
 
 ## Settings
 
@@ -68,7 +91,7 @@ Paths start from the settings file. A list of fonts is a fallback list: the firs
 
 At the top level, `samples` fills placeholders, `allowLineStart` lists characters you accept at the start of a line, such as `"ー"`, and `ignore` skips known problems: `[{ "key": "menu.*", "lang": "fr", "check": "overflow", "why": "..." }]`.
 
-A font can also be `{ "file": "Font.ttf", "axes": { "wght": 700 } }` for a variable font, or have an `index` for a TTC.
+A font can have an `"atlas"` beside its `"file"`, as in `{ "file": "Font.ttf", "atlas": "Font SDF.asset" }`. It can also be `{ "file": "Font.ttf", "axes": { "wght": 700 } }` for a variable font, or have an `index` for a TTC.
 
 ## Getting the box sizes
 
@@ -108,6 +131,7 @@ Shaping is done by [HarfBuzz](https://github.com/harfbuzz/harfbuzz), which many 
 
 - **Godot 4.5:** 130 layouts in 10 languages, with hinting off. All 130 have the same line breaks and the same Label height. Widths agree to within a pixel or two, because Godot keeps the kerning with a letter that moved to the next line.
 - **The font files:** widths, line heights and missing characters are compared with the tables read straight from the font.
+- **Font atlases:** the number of characters read from 15 TextMesh Pro assets in public packages and one BMFont file is the number they hold. No check was made inside Unity.
 - **The Godot exporter:** run on a small project with the real Godot, when `GODOT` is set to its path.
 
 With Godot's default hinting, letters are rounded to whole pixels, and 10 of the 130 layouts broke in a different place. Leave a few pixels to spare.
@@ -120,7 +144,7 @@ Not checked:
 
 ## Limits
 
-- TTF, OTF and TTC only. No WOFF, bitmap fonts or Unity font assets.
+- Text is laid out with a TTF, OTF or TTC. An atlas alone is not enough, and WOFF cannot be read.
 - Outlines, shadows, letter spacing, fake bold and pictures inside text are not measured.
 - Bold or resized parts of a rich text are measured in the box's normal font.
 - A colour emoji counts as present, but the report cannot draw it.

@@ -1,6 +1,6 @@
 // Lays a text out in a box the way an engine does: fallback fonts, shaping, wrapping, right-to-left order.
 import bidiFactory from 'bidi-js';
-import { isInvisible, pickFont, shapeRun, splitGraphemes } from './font.js';
+import { covers, isInvisible, pickFont, shapeRun, splitGraphemes } from './font.js';
 import { badBreak, findBreaks } from './rules.js';
 
 const bidi = bidiFactory();
@@ -75,7 +75,7 @@ export function layout(text, fonts, box, lang) {
   // Godot measures the paragraph once and counts every space when it decides what fits, then trims the line.
   const godot = engine === 'godot';
   const limit = box.width === undefined ? Infinity : box.width / size + EPSILON;
-  const lines = [], breaks = [], missing = new Map();
+  const lines = [], breaks = [], missing = new Map(), unpacked = new Set();
   let offset = 0;
 
   for (const raw of text.split(/(\r\n|[\n\r\u2028\u2029])/)) {
@@ -121,8 +121,20 @@ export function layout(text, fonts, box, lang) {
       }
       const shown = paragraph.slice(from, end).trimEnd();
       lines.push({ start: offset + from, end: offset + from + shown.length, text: shown, rtl: items.base % 2 === 1, width: shaped.width * size, runs: shaped.runs, ...height });
+      const out = new Set(); // where characters stand that the font has and its atlas lacks
+      for (const part of items.parts) {
+        if (!part.font.atlas || part.end <= from || part.start >= end || covers(part.font, part.text)) continue;
+        for (const char of part.text) {
+          const code = char.codePointAt(0);
+          if (isInvisible(char) || part.font.has(code) || !part.font.could(code)) continue;
+          unpacked.add(char);
+          missing.set(char, (missing.get(char) ?? 0) + 1);
+          for (let i = part.start; i < part.end; i++) out.add(i);
+        }
+      }
       for (const run of shaped.runs) {
         for (const glyph of run.glyphs) {
+          if (out.has(glyph.cluster)) glyph.missing = true;
           if (glyph.id !== 0) continue;
           const char = String.fromCodePoint(paragraph.codePointAt(glyph.cluster));
           if (!isInvisible(char)) { glyph.missing = true; missing.set(char, (missing.get(char) ?? 0) + 1); }
@@ -140,7 +152,7 @@ export function layout(text, fonts, box, lang) {
     line.y = y;
     y += line.height;
   });
-  return { lines, breaks, missing: [...missing.keys()], width: Math.max(0, ...lines.map((line) => line.width)), height: y };
+  return { lines, breaks, missing: [...missing.keys()], unpacked: [...unpacked], width: Math.max(0, ...lines.map((line) => line.width)), height: y };
 }
 
 function lineMetrics(runs, fonts, box) {

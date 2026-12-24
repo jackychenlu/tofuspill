@@ -68,6 +68,23 @@ function checkBox(box, where) {
   for (const [lang, more] of Object.entries(box.langs ?? {})) checkBox(more, `${where}, ${lang}`);
 }
 
+/** Settings for a check of the characters alone, made from what stands on the command line. */
+export function quickConfig({ files, fonts, atlases = [] }) {
+  if (atlases.length > fonts.length) throw new SetupError('--atlas: there are more of them than fonts');
+  const entries = files.flatMap((name) => {
+    const found = /[*]|\{lang\}/.test(name) ? findFiles(process.cwd(), name.replaceAll('\\', '/')) : [{ path: resolve(name) }];
+    if (!found.length) throw new SetupError(`no translation file matches ${name}`);
+    return found.flatMap(({ path, lang }) => {
+      if (!existsSync(path)) throw new SetupError(`cannot read ${name}`);
+      return readTranslations(path, { lang }, relative(process.cwd(), path) || path);
+    });
+  });
+  if (!entries.length) throw new SetupError('there are no texts in these files');
+  const list = fonts.map((file, i) => ({ file: resolve(file), ...(atlases[i] && { atlas: resolve(atlases[i]) }) }));
+  const box = { name: 'any box', size: 16, wrap: 'none' };
+  return { entries, boxes: [{ ...box, holds: () => true, fontsFor: () => list, forLang: () => box }] };
+}
+
 export function loadConfig(file) {
   const path = resolve(file), root = dirname(path);
   const config = readJsonFile(path);
@@ -85,7 +102,7 @@ export function loadConfig(file) {
 
   const fontFile = (item, base) => {
     const { file: name, ...rest } = typeof item === 'string' ? { file: item } : item;
-    return { ...rest, file: resolve(base, name) };
+    return { ...rest, file: resolve(base, name), ...(rest.atlas && { atlas: resolve(base, rest.atlas) }) };
   };
   const fonts = {};
   for (const [name, value] of Object.entries(config.fonts ?? {})) {

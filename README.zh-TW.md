@@ -25,7 +25,30 @@ npm run example
 
 範例會找到六個問題，所以結束代碼是 1。打開 `example/report.html` 就能看到。這些問題是真的：那套日文點陣字型確實沒有「你」「檔」「嗎」。
 
-用在自己的遊戲時，寫一個 `tofuspill.json`，再執行 `node path/to/tofuspill/bin/tofuspill.js tofuspill.json --report report.html`。其他選項請看 `--help`。
+## 不用設定，先找缺字
+
+指定字型和翻譯檔，就知道字型少了哪些字：
+
+```
+$ node bin/tofuspill.js --font example/fonts/DotGothic16-Regular.ttf example/text/menu.csv --lang en,zh-TW,ja --chars chars
+
+example/text/menu.csv:6  dialog.quit  (zh-TW)
+  missing-glyph: no glyph for 你 U+4F60, 檔 U+6A94, 嗎 U+55CE
+
+15 texts checked, 1 with problems. Only missing glyphs were looked for.
+Missing in zh-TW: 你嗎檔
+Characters: chars/DotGothic16-Regular.txt (151)
+```
+
+- 再寫一次 `--font`，就是前一個字型沒有這個字時的備用字型。
+- `--chars` 會寫出每個字型要畫的所有字，也包含一般的英數字和符號。可以直接貼進 TextMesh Pro 的 Font Asset Creator，或交給縮小字型檔的工具。搭配設定檔也能用。
+- `--atlas "Font SDF.asset"` 會用你實際放進圖集的字來檢查。可以讀存成文字格式的 TextMesh Pro 字型資源、BMFont 的 `.fnt`，或直接列出字的 `.txt`。動態圖集會在遊戲執行時自己加字，所以只看字型本身。
+
+阿拉伯文、印地文這類會連寫的文字，清單裡是單獨的字母，不包含某些外掛要求放進圖集的連寫字形。
+
+## 找出放不下的文字
+
+這要先知道文字框多大。寫一個 `tofuspill.json`，再執行 `node path/to/tofuspill/bin/tofuspill.js tofuspill.json --report report.html`。其他選項請看 `--help`。
 
 ## 設定
 
@@ -68,7 +91,7 @@ npm run example
 
 最外層還可以寫：`samples` 用來填入變數，`allowLineStart` 列出你能接受放在行首的字，例如 `"ー"`，`ignore` 用來略過已知問題：`[{ "key": "menu.*", "lang": "fr", "check": "overflow", "why": "..." }]`。
 
-可變字型可以寫成 `{ "file": "Font.ttf", "axes": { "wght": 700 } }`，TTC 則加上 `index`。
+字型可以在 `"file"` 旁邊加上 `"atlas"`，例如 `{ "file": "Font.ttf", "atlas": "Font SDF.asset" }`。可變字型可以寫成 `{ "file": "Font.ttf", "axes": { "wght": 700 } }`，TTC 則加上 `index`。
 
 ## 取得文字框大小
 
@@ -108,6 +131,7 @@ godot --headless --path . -s export_boxes.gd -- boxes.json
 
 - **Godot 4.5：** 10 種語言、130 種排法，關閉字型微調。130 種的斷行位置和 Label 高度全部相同。寬度相差在一兩個像素內，因為字被換到下一行時，Godot 會保留它和前一個字的字距調整。
 - **字型檔：** 寬度、行高和缺字，都和直接從字型檔讀出的資料比對。
+- **字型圖集：** 從公開套件裡的 15 個 TextMesh Pro 字型資源和 1 個 BMFont 檔讀出的字數，和檔案裡的字數相同。沒有在 Unity 裡面驗證過。
 - **Godot 匯出程式：** 把 `GODOT` 設成 Godot 的路徑時，會用真的 Godot 在小專案上執行。
 
 Godot 預設的字型微調會把每個字的寬度取成整數像素，130 種排法裡有 10 種因此斷在不同的位置。請多留幾個像素。
@@ -120,7 +144,7 @@ Godot 預設的字型微調會把每個字的寬度取成整數像素，130 種�
 
 ## 限制
 
-- 只支援 TTF、OTF 和 TTC，不支援 WOFF、點陣圖字型和 Unity 字型資源。
+- 排版要用 TTF、OTF 或 TTC，只有圖集不夠，也不能讀 WOFF。
 - 外框、陰影、字距設定、模擬粗體和文字裡的圖片都不會量。
 - 豐富文字裡加粗或改變大小的部分，仍用文字框的一般字型來量。
 - 彩色表情符號會算成有這個字，但報告畫不出來。

@@ -1,3 +1,5 @@
+export { readAtlas } from './atlas.js';
+export { characterFiles } from './characters.js';
 export { check } from './check.js';
 export { loadConfig } from './config.js';
 export { loadFont } from './font.js';

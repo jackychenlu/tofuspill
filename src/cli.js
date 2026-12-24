@@ -1,17 +1,26 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+import { characterFiles } from './characters.js';
 import { check } from './check.js';
-import { CHECKS, loadConfig } from './config.js';
+import { CHECKS, loadConfig, quickConfig } from './config.js';
 import { SetupError } from './errors.js';
 import { langCode } from './read.js';
 import { htmlReport } from './report.js';
 
 const HELP = `tofuspill [settings.json]      default: tofuspill.json
+tofuspill --font <font.ttf> <translations...>
 
 Lays out every translation with your fonts and finds missing glyphs,
-text that spills out of its box and bad line breaks.
+text that spills out of its box and bad line breaks. With --font it
+needs no settings, and looks for missing glyphs only.
 
+  --font <file>          a font to check the translations with. Give more
+                         than one to fall back on the next
+  --atlas <file>         the TextMesh Pro .asset, BMFont .fnt or .txt that
+                         holds the characters your game ships of that font
+  --chars <folder>       write the characters that each font needs, ready
+                         for a font atlas
   --report <file.html>   write a picture of every text with a problem
   --all                  put the texts without problems in the report too
   --json <file.json>     write the problems as JSON
@@ -42,14 +51,17 @@ export function run(argv, { env = process.env, print = console.log, complain = c
 function main(argv, env, print) {
   const { values, positionals } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { report: { type: 'string' }, all: { type: 'boolean' }, json: { type: 'string' }, lang: { type: 'string' }, 'fail-on': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    options: { font: { type: 'string', multiple: true }, atlas: { type: 'string', multiple: true }, chars: { type: 'string' }, report: { type: 'string' }, all: { type: 'boolean' }, json: { type: 'string' }, lang: { type: 'string' }, 'fail-on': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   });
   if (values.help) { print(HELP); return 0; }
-  if (positionals.length > 1) throw new SetupError('give one settings file');
+  const quick = values.font !== undefined;
+  if (!quick && values.atlas) throw new SetupError('--atlas goes with --font. In a settings file, write "atlas" beside the font\'s "file"');
+  if (quick && !positionals.length) throw new SetupError('name the translation files after the font');
+  if (!quick && positionals.length > 1) throw new SetupError('give one settings file, or name a font with --font');
   const failOn = values['fail-on'] === undefined ? CHECKS : values['fail-on'] === 'none' ? [] : values['fail-on'].split(',').map((name) => name.trim());
   for (const name of failOn) if (!CHECKS.includes(name)) throw new SetupError(`--fail-on: "${name}" is not one of ${CHECKS.join(', ')}`);
 
-  const config = loadConfig(positionals[0] ?? 'tofuspill.json');
+  const config = quick ? quickConfig({ files: positionals, fonts: values.font, atlases: values.atlas }) : loadConfig(positionals[0] ?? 'tofuspill.json');
   if (values.lang) {
     const wanted = values.lang.split(',').map((name) => langCode(name) ?? name);
     const known = new Set(config.entries.map((entry) => entry.lang));
@@ -62,17 +74,24 @@ function main(argv, env, print) {
   const failed = results.filter((result) => result.problems.length);
 
   for (const { file, line, key, lang, name, problems } of failed) {
-    print(`${file}${line ? `:${line}` : ''}  ${key}  (${lang}, ${name})`);
+    print(`${file}${line ? `:${line}` : ''}  ${key}  (${quick ? lang : `${lang}, ${name}`})`);
     for (const problem of problems) print(`  ${problem.check}: ${problem.message}`);
   }
   if (failed.length) print('');
   const count = (kind) => failed.filter((result) => result.problems.some((problem) => problem.check === kind)).length;
-  print(`${plural(results.length, 'text')} checked, ${failed.length} with problems (${CHECKS.map((kind) => `${kind} ${count(kind)}`).join(', ')}).`);
+  print(`${plural(results.length, 'text')} checked, ${failed.length} with problems${quick ? '. Only missing glyphs were looked for' : ` (${CHECKS.map((kind) => `${kind} ${count(kind)}`).join(', ')})`}.`);
   if (ignored) print(`${plural(ignored, 'problem')} ignored by your settings.`);
   if (unboxed.length) print(`${unboxed.length === 1 ? '1 key belongs to no box and was' : `${unboxed.length} keys belong to no box and were`} not checked: ${unboxed.slice(0, 5).join(', ')}${unboxed.length > 5 ? ', ...' : ''}`);
   const unfilled = [...new Set(results.map((result) => result.unfilled).filter(Boolean))];
-  if (unfilled.length) print(`Measured as written, because "samples" has no value for them: ${unfilled.slice(0, 5).join(', ')}${unfilled.length > 5 ? ', ...' : ''}`);
+  if (unfilled.length && !quick) print(`Measured as written, because "samples" has no value for them: ${unfilled.slice(0, 5).join(', ')}${unfilled.length > 5 ? ', ...' : ''}`);
 
+  if (quick || values.chars) {
+    // One line for each language, because a translator or a font covers one at a time.
+    const missing = new Map();
+    for (const { lang, laid } of results) for (const char of laid.missing) missing.set(lang, (missing.get(lang) ?? new Set()).add(char));
+    for (const [lang, chars] of missing) print(`Missing in ${lang}: ${[...chars].sort((a, b) => a.codePointAt(0) - b.codePointAt(0)).slice(0, 60).join('')}${chars.size > 60 ? ` and ${chars.size - 60} more` : ''}`);
+  }
+  if (values.chars) for (const { path, text, count: amount } of characterFiles(results, values.chars)) { save(path, text); print(`Characters: ${path} (${amount})`); }
   if (values.report) { save(values.report, htmlReport(outcome, { all: values.all })); print(`Report: ${values.report}`); }
   if (values.json) {
     save(values.json, `${JSON.stringify({
