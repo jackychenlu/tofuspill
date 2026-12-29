@@ -1,20 +1,55 @@
-# tofuspill
+<div align="center">
 
-[繁體中文](README.zh-TW.md)
+<h1>tofuspill ⬜</h1>
 
-Lays out every translation of your game with your real fonts, and shows what breaks before a player sees it.
+<p align="center">
+  <img src="https://img.shields.io/badge/reads-CSV%20%C2%B7%20TSV%20%C2%B7%20JSON%20%C2%B7%20PO-b8302a?style=for-the-badge" alt="reads: CSV · TSV · JSON · PO">
+  <img src="https://img.shields.io/badge/runs-offline-2f6f8f?style=for-the-badge" alt="runs: offline">
+  <img src="https://img.shields.io/badge/node-22%2B-339933?style=for-the-badge" alt="node: 22+">
+  <img src="https://img.shields.io/badge/license-MIT-30363d?style=for-the-badge" alt="license: MIT">
+</p>
+
+<h3>English | <a href="README.zh-TW.md">繁體中文</a></h3>
+
+Lays out every translation of your game with <b>your real fonts</b>,<br>
+and shows what breaks before a player sees it.
+
+<br>
 
 ![Five texts drawn in their boxes: missing characters as red squares, text past the box shaded red, bad line breaks marked with a red bar](docs/report.png)
 
-- **Missing glyphs:** characters your font cannot draw, the empty squares known as tofu.
-- **Overflow:** text wider or taller than its box, with the largest font size that would fit.
-- **Bad line breaks:** a line that starts with 。 or ends with 「, a cut word, a lone "!" in French.
+</div>
 
-It reads CSV, TSV, JSON and PO, writes a picture report, and fails your build when something is wrong. It runs offline.
+## Features 🎯
 
-## Try it
+- [x] **Missing glyphs:** characters your font cannot draw, the empty squares known as tofu
+- [x] **Overflow:** text wider or taller than its box, with the largest font size that would fit
+- [x] **Bad line breaks:** a line that starts with 。 or ends with 「, a cut word, a lone "!" in French
+- [x] **A list of every character you need**, ready for TextMesh Pro or a font subsetter
+- [x] **A picture report** in one HTML page
+- [x] **Box sizes exported from Godot 4**, so you don't have to type them
+- [x] **A GitHub Action** that marks the lines at fault and fails the build
 
-You need Node 22 or newer.
+## What it looks like 📺
+
+The example in this repository, in the terminal:
+
+![npm run example lists six problems in 45 texts, each with the file, the line and the reason](docs/run.png)
+
+And its report, where you can filter by language and by check:
+
+![The report page: six cards, each with the text drawn in its box and the problem in red](docs/report-page.png)
+
+## Requirements 📦
+
+| You need | For |
+| :-- | :-- |
+| Node 22 or newer | Everything |
+| Your fonts as TTF, OTF or TTC | Measuring the text |
+| Your translations as CSV, TSV, JSON or PO | The texts |
+| Godot 4 | Only if you want to export the box sizes |
+
+## Quick start 🚀
 
 ```
 git clone https://github.com/jackychenlu/tofuspill
@@ -25,7 +60,25 @@ npm run example
 
 The example ends with exit code 1, because it finds six problems. Open `example/report.html` to see them. They are real: that Japanese pixel font has no 你, 檔 or 嗎.
 
-## Missing characters, without settings
+## How it works 🧭
+
+```mermaid
+flowchart LR
+    T["Translations"] --> L["Lay out every text<br>like the engine would"]
+    F["Your fonts"] --> L
+    B["Box sizes"] --> L
+    L --> C{"Check"}
+    C --> M["Missing glyphs"]
+    C --> O["Overflow"]
+    C --> K["Bad line breaks"]
+    M --> R["Terminal, report.html,<br>exit code for your build"]
+    O --> R
+    K --> R
+```
+
+Without box sizes it can still find the missing characters.
+
+## Missing characters, without settings 🔤
 
 Name your font and your translations, and you know which characters the font lacks:
 
@@ -46,11 +99,11 @@ Characters: chars/DotGothic16-Regular.txt (151)
 
 For Arabic, Hindi and other joined scripts the list has the letters, not the joined shapes that some plugins want in the atlas.
 
-## Text that does not fit
+## Text that does not fit 📏
 
 This needs to know your boxes. Write a `tofuspill.json` and run `node path/to/tofuspill/bin/tofuspill.js tofuspill.json --report report.html`. Add `--help` for the other options.
 
-## Settings
+## Settings 🔧
 
 ```json
 {
@@ -93,7 +146,7 @@ At the top level, `samples` fills placeholders, `allowLineStart` lists character
 
 A font can have an `"atlas"` beside its `"file"`, as in `{ "file": "Font.ttf", "atlas": "Font SDF.asset" }`. It can also be `{ "file": "Font.ttf", "axes": { "wght": 700 } }` for a variable font, or have an `index` for a TTC.
 
-## Getting the box sizes
+## Getting the box sizes 📐
 
 **Godot 4 (tested with 4.5):** copy `exporters/godot/export_boxes.gd` into your project and run
 
@@ -105,7 +158,7 @@ It opens your scenes, so their scripts run. It writes the size, font and wrappin
 
 **Other engines:** type the sizes in by hand for now.
 
-## GitHub Action
+## GitHub Action 🤖
 
 ```yaml
 - uses: actions/checkout@v5
@@ -116,7 +169,7 @@ It opens your scenes, so their scripts run. It writes the size, font and wrappin
 
 It marks the lines at fault, puts a table on the run's page and keeps the picture report as an artifact. Other inputs: `lang`, `fail-on`, `report`, `artifact`. It sets the job's Node to version 24.
 
-## Right-to-left and complex scripts
+## Right-to-left and complex scripts 🌍
 
 Shaping is done by [HarfBuzz](https://github.com/harfbuzz/harfbuzz), which many engines and browsers use, and the order of mixed text follows the Unicode bidirectional rules. Joined Arabic letters and Hindi conjuncts are therefore measured as joined.
 
@@ -125,7 +178,7 @@ Shaping is done by [HarfBuzz](https://github.com/harfbuzz/harfbuzz), which many 
 - **An engine that does not join letters:** Unity with TextMesh Pro, for example, may need a plugin for Arabic. This tool shows the joined result, so it will not warn you that the plugin is missing.
 - **Vertical text:** not supported.
 
-## How it is checked
+## How it is checked ✅
 
 `npm test` compares the results with sources outside this tool.
 
@@ -138,11 +191,11 @@ With Godot's default hinting, letters are rounded to whole pixels, and 10 of the
 
 Not checked:
 
-- No person has used this tool on a game yet, or looked at its report in a browser. The picture above was drawn from the report's own output by an SVG program.
+- No person has used this tool on a game yet. The first picture in this README was drawn from the report's own output by an SVG program. The report page was opened once, in headless Chromium 158 on Linux.
 - The Action's commands were run, but not on a GitHub runner.
 - No result was compared with Unity, Unreal, Phaser or a browser.
 
-## Limits
+## Limits ⚠️
 
 - Text is laid out with a TTF, OTF or TTC. An atlas alone is not enough, and WOFF cannot be read.
 - Outlines, shadows, letter spacing, fake bold and pictures inside text are not measured.
@@ -150,6 +203,20 @@ Not checked:
 - A colour emoji counts as present, but the report cannot draw it.
 - Texts that belong to no box are counted and listed, not checked.
 
-## Licence
+## Questions 🤔
+
+### ❓ Everything overflows by a pixel or two
+
+Engines round letters to whole pixels in their own way. Leave a few pixels to spare in the box size.
+
+### ❓ It complains about something I accept
+
+Use `ignore` for single texts, or `allowLineStart` for characters that may start a line. Both are in [Settings](#settings-).
+
+### ❓ My font is a WOFF
+
+Convert it to TTF or OTF first, or use the file it was made from.
+
+## License 📝
 
 MIT. The fonts have their own licence, see [example/fonts](example/fonts/README.md).
